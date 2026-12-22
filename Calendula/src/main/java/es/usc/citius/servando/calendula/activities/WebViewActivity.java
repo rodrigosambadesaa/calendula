@@ -57,6 +57,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import es.usc.citius.servando.calendula.CalendulaActivity;
 import es.usc.citius.servando.calendula.R;
@@ -411,6 +412,9 @@ public class WebViewActivity extends CalendulaActivity {
         protected final WebViewRequest request;
         protected final String originalUrl;
         protected final List<String> customCssSheets;
+        private static final long WEB_RESOURCE_PREFLIGHT_CACHE_MS = 10000L;
+        private final Map<String, Long> successfulWebResourcePreflights =
+                new ConcurrentHashMap<>();
 
         public CustomWebViewClient(WebViewRequest request) {
             this.request = request;
@@ -459,12 +463,30 @@ public class WebViewActivity extends CalendulaActivity {
                 return null;
             }
 
-            if (NetworkUtils.isBackendAvailable(
-                    getApplicationContext(),
-                    targetUrl)) {
+            String host = Uri.parse(targetUrl).getHost();
+            if (host == null || host.trim().isEmpty()) {
+                return blockedWebResource(targetUrl);
+            }
+
+            long now = System.currentTimeMillis();
+            Long lastSuccessfulPreflight = successfulWebResourcePreflights.get(host);
+            if (lastSuccessfulPreflight != null
+                    && now - lastSuccessfulPreflight < WEB_RESOURCE_PREFLIGHT_CACHE_MS) {
                 return null;
             }
 
+            if (NetworkUtils.isBackendAvailable(
+                    getApplicationContext(),
+                    targetUrl)) {
+                successfulWebResourcePreflights.put(host, now);
+                return null;
+            }
+
+            successfulWebResourcePreflights.remove(host);
+            return blockedWebResource(targetUrl);
+        }
+
+        private WebResourceResponse blockedWebResource(String targetUrl) {
             LogUtil.w(TAG, "Blocking WebView request after failed mandatory preflight: "
                     + targetUrl);
             return new WebResourceResponse(

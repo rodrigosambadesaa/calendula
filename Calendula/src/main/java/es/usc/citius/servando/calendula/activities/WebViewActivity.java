@@ -424,21 +424,38 @@ public class WebViewActivity extends CalendulaActivity {
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            return handleUrlLoading(view, url);
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(
+                WebView view,
+                WebResourceRequest resourceRequest) {
+            String targetUrl = resourceRequest != null && resourceRequest.getUrl() != null
+                    ? resourceRequest.getUrl().toString()
+                    : null;
+            return handleUrlLoading(view, targetUrl);
+        }
+
+        private boolean handleUrlLoading(WebView view, String targetUrl) {
+            if (targetUrl == null) {
+                return true;
+            }
+
             // Use WebView only for the requested URL or suburls, unless external links are enabled.
-            if (url.contains(originalUrl) || request.isExternalLinksEnabled()) {
-                if (isRemoteHttpUrl(url)) {
+            if (targetUrl.contains(originalUrl) || request.isExternalLinksEnabled()) {
+                if (isRemoteHttpUrl(targetUrl)) {
                     // Returning true prevents the navigation from starting until the mandatory
                     // active-probe + backend-host preflight has completed.
-                    loadBackendUrl(url, request);
+                    loadBackendUrl(targetUrl, request);
                     return true;
                 }
-                return super.shouldOverrideUrlLoading(view, url);
+                return super.shouldOverrideUrlLoading(view, targetUrl);
             } else {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)));
                 return true;
             }
         }
-
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
             WebResourceResponse blocked = preflightWebResource(url);

@@ -37,6 +37,7 @@ public class HttpDownloadUtil {
     private static final String TAG = "HttpDownloadUtil";
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 8000;
+    private static final int MAX_REDIRECTS = 5;
 
     /**
      * Backwards-compatible overload. New code should pass a Context explicitly so the request
@@ -117,26 +118,58 @@ public class HttpDownloadUtil {
     private static HttpURLConnection openBackendConnection(
             Context context,
             String fileUrl) throws IOException {
-        if (!NetworkUtils.isBackendAvailable(context, fileUrl)) {
-            throw new IOException(
-                    "No usable Internet route or backend DNS resolution failed for " + fileUrl);
+        String currentUrl = fileUrl;
+
+        for (int redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount++) {
+            if (!NetworkUtils.isBackendAvailable(context, currentUrl)) {
+                throw new IOException(
+                        "No usable Internet route or backend DNS resolution failed for "
+                                + currentUrl);
+            }
+
+            URL url = new URL(currentUrl);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestMethod("GET");
+            connection.setDoInput(true);
+            connection.setUseCaches(false);
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_MS);
+            connection.connect();
+
+            int responseCode = connection.getResponseCode();
+            if (isRedirect(responseCode)) {
+                String location = connection.getHeaderField("Location");
+                if (location == null || location.trim().isEmpty()) {
+                    connection.disconnect();
+                    throw new IOException(
+                            "Backend returned redirect without a Location header for "
+                                    + currentUrl);
+                }
+
+                URL redirectedUrl = new URL(url, location);
+                connection.disconnect();
+                currentUrl = redirectedUrl.toString();
+                continue;
+            }
+
+            if (responseCode >= HttpURLConnection.HTTP_BAD_REQUEST) {
+                connection.disconnect();
+                throw new IOException(
+                        "Backend returned HTTP " + responseCode + " for " + currentUrl);
+            }
+            return connection;
         }
 
-        URL url = new URL(fileUrl);
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setRequestMethod("GET");
-        connection.setDoInput(true);
-        connection.setUseCaches(false);
-        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-        connection.setReadTimeout(READ_TIMEOUT_MS);
-        connection.connect();
+        throw new IOException(
+                "Too many backend redirects (maximum " + MAX_REDIRECTS + ")");
+    }
 
-        int responseCode = connection.getResponseCode();
-        if (responseCode >= HttpURLConnection.HTTP_BAD_REQUEST) {
-            connection.disconnect();
-            throw new IOException(
-                    "Backend returned HTTP " + responseCode + " for " + fileUrl);
-        }
-        return connection;
+    private static boolean isRedirect(int responseCode) {
+        return responseCode == HttpURLConnection.HTTP_MOVED_PERM
+                || responseCode == HttpURLConnection.HTTP_MOVED_TEMP
+                || responseCode == HttpURLConnection.HTTP_SEE_OTHER
+                || responseCode == 307
+                || responseCode == 308;
     }
 }

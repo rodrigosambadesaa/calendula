@@ -42,6 +42,16 @@ public final class NetworkUtils {
     private static final String TAG = "NetworkUtils";
     private static final long BACKEND_DNS_TIMEOUT_MS = 1500L;
 
+    private static final ExecutorService BACKEND_DNS_EXECUTOR =
+            Executors.newCachedThreadPool(new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable runnable) {
+                    Thread thread = new Thread(runnable, "calendula-backend-dns");
+                    thread.setDaemon(true);
+                    return thread;
+                }
+            });
+
     private static final ConnectivityAndInternetAccess ACTIVE_CONNECTIVITY =
             new ConnectivityAndInternetAccess.Builder().build();
     private static final ConnectivityAndInternetAccess STRICT_CONNECTIVITY =
@@ -148,15 +158,7 @@ public final class NetworkUtils {
 
         // Gate 3: the actual destination must resolve on the route that will carry the request.
         final Network network = selectBackendNetwork(ctx);
-        ExecutorService executor = Executors.newSingleThreadExecutor(new ThreadFactory() {
-            @Override
-            public Thread newThread(Runnable runnable) {
-                Thread thread = new Thread(runnable, "calendula-backend-dns");
-                thread.setDaemon(true);
-                return thread;
-            }
-        });
-        Future<Boolean> future = executor.submit(new Callable<Boolean>() {
+        Future<Boolean> future = BACKEND_DNS_EXECUTOR.submit(new Callable<Boolean>() {
             @Override
             public Boolean call() throws Exception {
                 return backendHostResolver.resolves(host, network);
@@ -177,8 +179,6 @@ public final class NetworkUtils {
             future.cancel(true);
             LogUtil.w(TAG, "Backend preflight rejected: DNS timeout/failure for " + host);
             return false;
-        } finally {
-            executor.shutdownNow();
         }
     }
 

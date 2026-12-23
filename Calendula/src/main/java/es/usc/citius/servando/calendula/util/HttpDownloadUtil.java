@@ -165,7 +165,7 @@ public class HttpDownloadUtil {
                 "Too many backend redirects (maximum " + MAX_REDIRECTS + ")");
     }
 
-    private static boolean isRedirect(int responseCode) {
+    static boolean isRedirect(int responseCode) {
         return responseCode == HttpURLConnection.HTTP_MOVED_PERM
                 || responseCode == HttpURLConnection.HTTP_MOVED_TEMP
                 || responseCode == HttpURLConnection.HTTP_SEE_OTHER

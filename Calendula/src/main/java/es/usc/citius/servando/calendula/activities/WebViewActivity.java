@@ -480,13 +480,21 @@ public class WebViewActivity extends CalendulaActivity {
                 return null;
             }
 
-            String host = Uri.parse(targetUrl).getHost();
-            if (host == null || host.trim().isEmpty()) {
+            Uri parsedUri = Uri.parse(targetUrl);
+            String host = parsedUri.getHost();
+            String scheme = parsedUri.getScheme();
+            if (host == null || host.trim().isEmpty() || scheme == null) {
                 return blockedWebResource(targetUrl);
             }
 
+            int port = parsedUri.getPort();
+            if (port < 0) {
+                port = "https".equalsIgnoreCase(scheme) ? 443 : 80;
+            }
+            String origin = scheme.toLowerCase() + "://" + host.toLowerCase() + ":" + port;
+
             long now = System.currentTimeMillis();
-            Long lastSuccessfulPreflight = successfulWebResourcePreflights.get(host);
+            Long lastSuccessfulPreflight = successfulWebResourcePreflights.get(origin);
             if (lastSuccessfulPreflight != null
                     && now - lastSuccessfulPreflight < WEB_RESOURCE_PREFLIGHT_CACHE_MS) {
                 return null;
@@ -495,14 +503,12 @@ public class WebViewActivity extends CalendulaActivity {
             if (NetworkUtils.isBackendAvailable(
                     getApplicationContext(),
                     targetUrl)) {
-                successfulWebResourcePreflights.put(host, now);
+                successfulWebResourcePreflights.put(origin, now);
                 return null;
             }
 
-            successfulWebResourcePreflights.remove(host);
-            return blockedWebResource(targetUrl);
+            successfulWebResourcePreflights.remove(origin);
         }
-
         private WebResourceResponse blockedWebResource(String targetUrl) {
             LogUtil.w(TAG, "Blocking WebView request after failed mandatory preflight: "
                     + targetUrl);

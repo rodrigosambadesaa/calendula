@@ -438,12 +438,22 @@ public class WebViewActivity extends CalendulaActivity {
         }
 
         private boolean handleUrlLoading(WebView view, String targetUrl) {
-            if (targetUrl == null) {
+
+        private boolean isRequestedUrlOrSubUrl(String targetUrl) {
+            if (targetUrl == null || originalUrl == null || !targetUrl.startsWith(originalUrl)) {
+                return false;
+            }
+            if (targetUrl.length() == originalUrl.length()) {
+                return true;
+            }
+            char boundary = targetUrl.charAt(originalUrl.length());
+            return boundary == '/' || boundary == '?' || boundary == '#';
+        }            if (targetUrl == null) {
                 return true;
             }
 
             // Use WebView only for the requested URL or suburls, unless external links are enabled.
-            if (targetUrl.contains(originalUrl) || request.isExternalLinksEnabled()) {
+            if (isRequestedUrlOrSubUrl(targetUrl) || request.isExternalLinksEnabled()) {
                 if (isRemoteHttpUrl(targetUrl)) {
                     // Returning true prevents the navigation from starting until the mandatory
                     // active-probe + backend-host preflight has completed.

@@ -438,17 +438,7 @@ public class WebViewActivity extends CalendulaActivity {
         }
 
         private boolean handleUrlLoading(WebView view, String targetUrl) {
-
-        private boolean isRequestedUrlOrSubUrl(String targetUrl) {
-            if (targetUrl == null || originalUrl == null || !targetUrl.startsWith(originalUrl)) {
-                return false;
-            }
-            if (targetUrl.length() == originalUrl.length()) {
-                return true;
-            }
-            char boundary = targetUrl.charAt(originalUrl.length());
-            return boundary == '/' || boundary == '?' || boundary == '#';
-        }            if (targetUrl == null) {
+            if (targetUrl == null) {
                 return true;
             }
 
@@ -465,6 +455,17 @@ public class WebViewActivity extends CalendulaActivity {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)));
                 return true;
             }
+        }
+
+        private boolean isRequestedUrlOrSubUrl(String targetUrl) {
+            if (targetUrl == null || originalUrl == null || !targetUrl.startsWith(originalUrl)) {
+                return false;
+            }
+            if (targetUrl.length() == originalUrl.length()) {
+                return true;
+            }
+            char boundary = targetUrl.charAt(originalUrl.length());
+            return boundary == '/' || boundary == '?' || boundary == '#';
         }
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, String url) {

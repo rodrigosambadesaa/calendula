@@ -508,7 +508,9 @@ public class WebViewActivity extends CalendulaActivity {
             }
 
             successfulWebResourcePreflights.remove(origin);
+            return blockedWebResource(targetUrl);
         }
+
         private WebResourceResponse blockedWebResource(String targetUrl) {
             LogUtil.w(TAG, "Blocking WebView request after failed mandatory preflight: "
                     + targetUrl);

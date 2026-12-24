@@ -458,6 +458,10 @@ public class WebViewActivity extends CalendulaActivity {
         }
 
         private boolean isRequestedUrlOrSubUrl(String targetUrl) {
+            return isRequestedUrlOrSubUrl(originalUrl, targetUrl);
+        }
+
+        static boolean isRequestedUrlOrSubUrl(String originalUrl, String targetUrl) {
             if (targetUrl == null || originalUrl == null || !targetUrl.startsWith(originalUrl)) {
                 return false;
             }

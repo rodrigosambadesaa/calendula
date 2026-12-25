@@ -6,10 +6,15 @@
 package es.usc.citius.servando.calendula.activities;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 27)
 public class WebViewActivityTest {
 
     private static final String ORIGINAL_URL = "https://example.com/app";

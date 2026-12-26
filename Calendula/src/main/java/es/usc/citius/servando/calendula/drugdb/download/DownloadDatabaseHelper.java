@@ -116,26 +116,32 @@ public class DownloadDatabaseHelper {
         LogUtil.d(TAG, "Checking download status for id: " + downloadId);
         // Verify if download was successful
         Cursor c = dMgr.query(new DownloadManager.Query().setFilterById(downloadId));
-        if (c.moveToFirst()) {
-            int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
-            String title = c.getString(c.getColumnIndex(DownloadManager.COLUMN_TITLE));
-            String path = c.getString(c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI));
-            if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                LogUtil.d(TAG, "File was downloading properly. " + title);
-                try {
-                    // convert uri to file path
-                    path = new File(new URI(path).getPath()).getAbsolutePath();
-                } catch (Exception e) {
-                    path = null;
+        try {
+            if (c != null && c.moveToFirst()) {
+                int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
+                String title = c.getString(c.getColumnIndex(DownloadManager.COLUMN_TITLE));
+                String path = c.getString(c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI));
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    LogUtil.d(TAG, "File was downloading properly. " + title);
+                    try {
+                        // convert uri to file path
+                        path = new File(new URI(path).getPath()).getAbsolutePath();
+                    } catch (Exception e) {
+                        path = null;
+                    }
+                    return new Pair<>(status, path);
+                } else {
+                    int reason = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_REASON));
+                    LogUtil.d(TAG, "Download not correct, status [" + status + "] reason [" + reason + "]  " + title);
+                    return new Pair<>(status, null);
                 }
-                return new Pair<>(status, path);
-            } else {
-                int reason = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_REASON));
-                LogUtil.d(TAG, "Download not correct, status [" + status + "] reason [" + reason + "]  " + title);
-                return new Pair<>(status, null);
+            }
+            return null;
+        } finally {
+            if (c != null) {
+                c.close();
             }
         }
-        return null;
     }
 
     public boolean isDBDownloadingOrInstalling(Context context) {

@@ -53,6 +53,11 @@ public class HttpDownloadUtil {
             final Context context,
             final String fileUrl,
             final File file) {
+        if (file == null) {
+            LogUtil.w(TAG, "downloadFile: destination file is null");
+            return false;
+        }
+
         FileOutputStream fileOutput = null;
         InputStream inputStream = null;
         HttpURLConnection connection = null;
@@ -92,6 +97,11 @@ public class HttpDownloadUtil {
     public static String downloadFileToText(
             final Context context,
             final String fileUrl) {
+        if (context == null || fileUrl == null || fileUrl.trim().isEmpty()) {
+            LogUtil.w(TAG, "downloadFileToText: context or URL is null/empty");
+            return null;
+        }
+
         BufferedReader in = null;
         HttpURLConnection connection = null;
         try {

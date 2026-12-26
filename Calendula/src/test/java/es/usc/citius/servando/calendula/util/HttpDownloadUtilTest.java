@@ -13,6 +13,7 @@ package es.usc.citius.servando.calendula.util;
 import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class HttpDownloadUtilTest {
@@ -24,6 +25,17 @@ public class HttpDownloadUtilTest {
         assertTrue(HttpDownloadUtil.isRedirect(303));
         assertTrue(HttpDownloadUtil.isRedirect(307));
         assertTrue(HttpDownloadUtil.isRedirect(308));
+    }
+
+    @Test
+    public void rejectsNullDownloadDestinationWithoutCrashing() {
+        assertFalse(HttpDownloadUtil.downloadFile(null, null, null));
+    }
+
+    @Test
+    public void rejectsNullOrEmptyTextDownloadArguments() {
+        assertNull(HttpDownloadUtil.downloadFileToText(null, null));
+        assertNull(HttpDownloadUtil.downloadFileToText(null, ""));
     }
 
     @Test
